@@ -940,10 +940,16 @@ func (c *ampControl) DiscoverIniDir(_ context.Context, exec Executor) (string, e
 	// state directory. Prefer that subdirectory over the base path — this probe
 	// runs even when server_ini_dir is explicitly configured so the configured
 	// path acts as a base directory rather than bypassing auto-detection.
+	//
+	// The instance directory is commonly 0700 (owner amp only), so a plain
+	// `test -f` as the dune-admin user fails the traversal before it even gets
+	// to check the file — silently and permanently steering every INI read to
+	// the wrong (base) directory even though the sudo'd read further down would
+	// have found the real file. Probe as the amp user, same as readHostFileAsAmp.
 	ue5Dir := base + "/ue5-saved/UserSettings"
 	out, _ := exec.Exec(fmt.Sprintf(
-		"test -f %s/UserGame.ini && echo yes || echo no",
-		shellQuote(ue5Dir)))
+		"sudo -i -u %s test -f %s/UserGame.ini && echo yes || echo no",
+		shellQuote(c.ampUser), shellQuote(ue5Dir)))
 	if strings.TrimSpace(out) == "yes" {
 		return ue5Dir, nil
 	}

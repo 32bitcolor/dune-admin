@@ -308,6 +308,31 @@ func TestAmpDiscoverIniDir_ExplicitConfig_FallsBackToConfigured(t *testing.T) {
 	}
 }
 
+// TestAmpDiscoverIniDir_ProbesAsAmpUser is a regression test for a bug where
+// the ue5-saved/UserSettings probe ran as the dune-admin process user with no
+// sudo, so it silently failed to traverse an AMP instance directory that is
+// commonly 0700 (owner amp only) — permanently steering every INI read to the
+// wrong base directory even though the sudo'd read further down (see
+// readHostFileAsAmp) would have found the real file. The probe must run as
+// the configured amp user, same as every other privileged read in this file.
+func TestAmpDiscoverIniDir_ProbesAsAmpUser(t *testing.T) {
+	t.Parallel()
+
+	var gotCmd string
+	exec := &fnExecutor{fn: func(cmd string) (string, error) {
+		gotCmd = cmd
+		return "no\n", nil
+	}}
+	ctrl := &ampControl{instance: "TestInst", ampUser: "custom-amp-user"}
+
+	if _, err := ctrl.DiscoverIniDir(context.Background(), exec); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !strings.Contains(gotCmd, "sudo -i -u") || !strings.Contains(gotCmd, "custom-amp-user") {
+		t.Errorf("probe command %q does not run as the amp user via sudo", gotCmd)
+	}
+}
+
 // TestAmpRuntimeCLI_DefaultsToPodman verifies the container-runtime selector
 // defaults to podman (backward compatible) and honours an explicit docker.
 func TestAmpRuntimeCLI_DefaultsToPodman(t *testing.T) {
