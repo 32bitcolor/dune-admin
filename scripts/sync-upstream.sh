@@ -23,7 +23,7 @@ GO_BIN="${GO_BIN:-/home/ladmin/go-sdk/go/bin/go}"
 UPSTREAM_REPO="${UPSTREAM_REPO:-Icehunter/dune-admin}"
 
 # UI-agnostic frontend paths safe to adopt from upstream (no rendered components).
-ALLOW_FRONTEND=(web/src/locales web/src/data)
+ALLOW_FRONTEND=(web/src/data)
 
 export PATH="$(dirname "$GO_BIN"):$PATH"
 step() { echo "STEP $1 $2"; }
